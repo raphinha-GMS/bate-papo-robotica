@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownProfile(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow get: if ownProfile(uid);
+      allow list: if true;
+      allow create: if ownProfile(uid)
+        && request.resource.data.keys().hasOnly([
+          'username', 'usernameLower', 'team', 'privacyNoticeVersion',
+          'privacyNoticeAcceptedAt', 'eligibilityStatementAcceptedAt', 'createdAt'
+        ])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_]{3,24}$')
+        && request.resource.data.usernameLower == request.resource.data.username
+        && request.resource.data.team is string
+        && request.resource.data.team.size() <= 60
+        && request.resource.data.privacyNoticeVersion == '2026-12-08-v2'
+        && request.resource.data.privacyNoticeAcceptedAt == request.time
+        && request.resource.data.eligibilityStatementAcceptedAt == request.time
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == request.auth.uid;
+      allow update: if ownProfile(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team'])
+        && request.resource.data.team is string
+        && request.resource.data.team.size() <= 60;
+      allow delete: if ownProfile(uid)
+        && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.usernameLower));
+
+    }
+
+    match /follows/{followId} {
+      allow read: if signedIn()
+        && (resource.data.followerId == request.auth.uid
+            || get(/databases/$(database)/documents/usernames/$(resource.data.followedUsername)).data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['followerId', 'followedUsername', 'createdAt'])
+        && request.resource.data.followerId == request.auth.uid
+        && request.resource.data.followedUsername is string
+        && request.resource.data.followedUsername != get(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower
+        && exists(/databases/$(database)/documents/usernames/$(request.resource.data.followedUsername))
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn()
+        && (resource.data.followerId == request.auth.uid
+            || get(/databases/$(database)/documents/usernames/$(resource.data.followedUsername)).data.uid == request.auth.uid);
+    }
+
+    match /usernames/{username} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if signedIn()
+        && username.matches('^[a-z0-9_]{3,24}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower == username;
+      allow update: if false;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'ownerUsername', 'username', 'team', 'content', 'category', 'createdAt'
+        ])
+        && request.resource.data.ownerUsername == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower
+        && request.resource.data.username is string
+        && request.resource.data.team is string
+        && request.resource.data.content is string
+        && request.resource.data.content.size() >= 1
+        && request.resource.data.content.size() <= 1000
+        && request.resource.data.category.matches('^(projeto|competicao|duvida|equipe)$')
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == request.resource.data.username
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.team == request.resource.data.team;
+      allow update: if false;
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower == resource.data.ownerUsername;
+    }
+
+    match /teamMessages/{messageId} {
+      allow read: if signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && resource.data.team is string
+        && resource.data.team.size() > 0
+        && resource.data.team == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.team;
+      allow create: if signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['team', 'senderId', 'senderUsername', 'content', 'createdAt'])
+        && request.resource.data.team is string
+        && request.resource.data.team.size() > 0
+        && request.resource.data.team == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.team
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderUsername == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+        && request.resource.data.content is string
+        && request.resource.data.content.size() >= 1
+        && request.resource.data.content.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.senderId == request.auth.uid;
+    }
+  }
+}
