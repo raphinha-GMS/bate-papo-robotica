@@ -702,7 +702,14 @@ async function searchCommunity() {
 
 function renderChatMessages(snapshot) {
   const container = $("#chat-messages");
-  const messages = snapshot.docs.slice().reverse();
+  const messages = snapshot.docs
+    .slice()
+    .sort((left, right) => {
+      const leftTime = left.data().createdAt?.toMillis?.() || 0;
+      const rightTime = right.data().createdAt?.toMillis?.() || 0;
+      return leftTime - rightTime || left.id.localeCompare(right.id);
+    })
+    .slice(-100);
   if (!messages.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
@@ -771,8 +778,7 @@ function loadTeamChat() {
   $("#chat-description").textContent = "Conversa privada entre as contas que informaram esta equipe.";
   $("#chat-form").hidden = false;
   container.textContent = "Carregando conversa…";
-  const messages = query(collection(state.db, "teamMessages"), where("team", "==", team),
-    orderBy("createdAt", "desc"), limit(100));
+  const messages = query(collection(state.db, "teamMessages"), where("team", "==", team));
   state.chatUnsubscribe = onSnapshot(messages, renderChatMessages, error => {
     container.textContent = firebaseError(error);
     showToast(firebaseError(error));
