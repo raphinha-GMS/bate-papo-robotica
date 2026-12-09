@@ -17,7 +17,7 @@ Instale Node.js e Firebase CLI. Na pasta do projeto:
 ```powershell
 npm install -g firebase-tools
 firebase login
-firebase deploy --project papo-de-robotica --only firestore:rules,hosting
+firebase deploy --project papo-de-robotica --only firestore:rules,firestore:indexes,hosting
 ```
 
 Para desenvolvimento local, defina `useFirebaseEmulators` como `true` em `firebase-config.js` e execute `firebase emulators:start --only hosting,auth,firestore`. O app usa o Firebase hospedado quando esse valor está `false`.
@@ -28,7 +28,7 @@ Depois de alterar os arquivos do site, execute `npm.cmd run release:patch` no Po
 
 O site verifica novas versões ao abrir e oferece recarga imediata. O APK também avisa quando há uma versão web mais nova e pode abrir o site atualizado; mudanças no APK ainda exigem gerar e instalar um APK novo. A sincronização usa `npm.cmd run sync:android` no PowerShell, sem publicar o site.
 
-O arquivo `firebase-config.js` contém configuração pública do cliente Firebase, não uma senha. A segurança dos dados depende das regras em `firestore.rules`, que devem ser publicadas e testadas antes de abrir o app. Nunca adicione credenciais de Admin SDK ou service account ao frontend.
+O arquivo `firebase-config.js` contém configuração pública do cliente Firebase, não uma senha. A segurança dos dados depende das regras em `firestore.rules` e dos índices em `firestore.indexes.json`, que devem ser publicados antes de abrir o app. Nunca adicione credenciais de Admin SDK ou service account ao frontend.
 
 ## Recursos e dados
 
