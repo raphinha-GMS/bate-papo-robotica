@@ -12,7 +12,7 @@ import {
 const state = {
   user: null, profile: null, db: null, auth: null, profileSetupInProgress: false,
   chatUnsubscribe: null, searchType: "all", searchTimer: null, searchGeneration: 0, currentView: "feed",
-  publicProfilesCache: null
+  publicProfilesCache: null, profilePosts: [], profileTab: "all"
 };
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -56,7 +56,7 @@ function openModal(content, wide = false) {
 function privacyMarkup() {
   return `<div class="modal-head"><div><h2>Aviso de privacidade</h2><p class="modal-intro">Transparência sobre os dados usados no RoboClub.</p></div><button class="close" type="button" aria-label="Fechar">×</button></div>
     <div class="policy-copy">
-      <p><strong>O que é público:</strong> suas publicações, nome de usuário e equipe (se informada) ficam visíveis a qualquer pessoa, mesmo sem login e sem seguir seu perfil. Não publique informações que não queira tornar públicas.</p>
+      <p><strong>O que é público:</strong> suas publicações, nome de usuário, nome de exibição, biografia e equipe (se informada) ficam visíveis a qualquer pessoa, mesmo sem login e sem seguir seu perfil. Não publique informações que não queira tornar públicas.</p>
       <h3>Dados, finalidade e base legal</h3><p>Para criar uma conta, usamos e-mail e senha pelo Firebase Authentication, além de nome de usuário e, opcionalmente, nome da equipe no Cloud Firestore. Publicações e relações de seguir são armazenadas para operar a comunidade. O controlador informa o consentimento como base legal para esse tratamento; o cadastro registra a versão do aviso e a data do consentimento. Você pode retirar o consentimento excluindo sua conta.</p>
       <h3>Idade e participação</h3><p>O RoboClub é destinado a competidores de robótica com 12 anos ou mais. O cadastro exige autodeclaração de participação em competição; pessoas menores de 18 anos também declaram ter autorização do responsável legal. Essas declarações não são verificadas independentemente. Não informe dados pessoais em publicações públicas.</p>
       <h3>Retenção e exclusão</h3><p>Os dados da conta são mantidos enquanto ela estiver ativa. Ao excluir a conta, os dados e publicações são removidos do banco ativo. Não há rotina automática de exclusão de contas inativas nem backups programados neste projeto. Registros operacionais do Google/Firebase podem seguir prazos próprios do provedor.</p>
@@ -79,7 +79,7 @@ function authMarkup(mode = "register") {
         <div class="field full"><label for="email">E-mail</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
         <div class="field full"><label for="password">Senha</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><small>Use pelo menos 12 caracteres.</small></div>
       </div>
-      <label class="check-row"><input type="checkbox" name="privacy" required><span>Li e consinto com o tratamento descrito no <button class="button-link" type="button" data-policy-inline>aviso de privacidade</button>. Entendo que meu nome de usuário, equipe e publicações serão públicos.</span></label>
+      <label class="check-row"><input type="checkbox" name="privacy" required><span>Li e consinto com o tratamento descrito no <button class="button-link" type="button" data-policy-inline>aviso de privacidade</button>. Entendo que meu nome de usuário, nome de exibição, equipe e publicações serão públicos.</span></label>
       <label class="check-row"><input type="checkbox" name="eligibility" required><span>Confirmo ter 12 anos ou mais e participar de competições de robótica. Se tenho menos de 18 anos, declaro ter autorização do meu responsável legal.</span></label>` :
       `<div class="field"><label for="email">E-mail</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required></div><div class="field"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>`}
       <p class="form-error" id="auth-error" hidden></p>
@@ -109,7 +109,8 @@ function showAuth(mode = "register") {
         try {
           const batch = writeBatch(state.db);
           batch.set(doc(state.db, "users", credential.user.uid), {
-            username, usernameLower, team, privacyNoticeVersion: "2026-12-08-v2",
+            username, usernameLower, team, displayName: username, bio: "",
+            privacyNoticeVersion: "2026-12-08-v3",
             privacyNoticeAcceptedAt: serverTimestamp(), eligibilityStatementAcceptedAt: serverTimestamp(),
             createdAt: serverTimestamp()
           });
@@ -143,8 +144,9 @@ function renderAuth() {
   if (state.user && state.profile) {
     const letter = state.profile.username.slice(0, 1).toUpperCase();
     actions.innerHTML = `<button class="button button-quiet button-small" id="settings-button">Minha conta</button><button class="button button-primary button-small" id="logout-button">Sair</button>`;
-    profile.innerHTML = `<div class="profile-banner"></div><div class="profile-body"><div class="avatar">${escapeHtml(letter)}</div><div class="profile-name">@${escapeHtml(state.profile.username)}</div><div class="muted">${escapeHtml(state.profile.team || "Competidor(a) de robótica")}</div><p class="profile-desc">Parte da comunidade que transforma ideias em robôs.</p><div class="stat-row"><span>Na comunidade</span><strong>⚡</strong></div></div>`;
+    profile.innerHTML = `<div class="profile-banner"></div><div class="profile-body"><div class="avatar">${escapeHtml(letter)}</div><div class="profile-name">${escapeHtml(state.profile.displayName || `@${state.profile.username}`)}</div><div class="muted">@${escapeHtml(state.profile.username)}${state.profile.team ? ` · ${escapeHtml(state.profile.team)}` : ""}</div><p class="profile-desc">${escapeHtml(state.profile.bio || "Compartilhe seus projetos de robótica.")}</p><button class="button button-quiet button-small" type="button" id="profile-open">Abrir meu perfil</button></div>`;
     $("#settings-button").addEventListener("click", showSettings);
+    $("#profile-open").addEventListener("click", () => setView("profile"));
     $("#logout-button").addEventListener("click", logout);
     $("#compose-card").hidden = false;
   } else {
@@ -208,17 +210,43 @@ async function deleteOwnedDocuments() {
 }
 
 function showSettings() {
-  openModal(`<div class="modal-head"><div><h2>Minha conta</h2><p class="modal-intro">Acesse ou remova seus dados pessoais.</p></div><button class="close" type="button" aria-label="Fechar">×</button></div>
+  openModal(`<div class="modal-head"><div><h2>Personalizar perfil</h2><p class="modal-intro">Edite seu nome de exibição, biografia e equipe.</p></div><button class="close" type="button" aria-label="Fechar">×</button></div>
+    <div class="settings-block"><h3>Meu perfil</h3><form id="profile-settings-form">
+      <div class="field"><label for="profile-display-name">Nome de exibição</label><input id="profile-display-name" maxlength="40" value="${escapeHtml(state.profile.displayName || state.profile.username)}" required></div>
+      <div class="field"><label for="profile-bio">Biografia</label><textarea id="profile-bio" maxlength="180" rows="3" placeholder="Conte sobre você e seus projetos…">${escapeHtml(state.profile.bio || "")}</textarea><small>Até 180 caracteres.</small></div>
+      <button class="button button-primary" type="submit">Salvar perfil</button>
+    </form></div>
     <div class="settings-block"><h3>Minha equipe</h3><p>O nome da equipe conecta você a um espaço privado de conversa. Até 60 caracteres.</p><form id="team-settings-form"><div class="field"><label for="team-name">Nome da equipe</label><input id="team-name" maxlength="60" value="${escapeHtml(state.profile.team || "")}" autocomplete="organization"></div><button class="button button-primary" type="submit">Salvar equipe</button></form></div>
     <div class="settings-block"><h3>Baixar meus dados</h3><p>Gere uma cópia dos dados da sua conta, publicações e pessoas que você segue.</p><div class="modal-actions"><button class="button button-quiet" id="export-button">Baixar cópia JSON</button></div></div>
     <div class="settings-block"><h3 class="danger">Excluir minha conta</h3><p>A exclusão remove permanentemente sua conta, publicações e relações de seguir do banco ativo. Essa ação não pode ser desfeita.</p><div class="modal-actions"><button class="button button-quiet danger" id="delete-account-button">Excluir conta e dados</button></div></div>`);
+  $("#profile-settings-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const displayName = $("#profile-display-name").value.trim();
+    const bio = $("#profile-bio").value.trim();
+    if (!displayName || displayName.length > 40 || bio.length > 180) {
+      showToast("Confira o nome de exibição e a biografia.");
+      return;
+    }
+    try {
+      const changes = { displayName, bio };
+      await updateDoc(doc(state.db, "users", state.user.uid), changes);
+      state.profile = { ...state.profile, ...changes };
+      state.publicProfilesCache = null;
+      renderAuth();
+      if (state.currentView === "profile") await loadProfilePage();
+      closeModal();
+      showToast("Perfil atualizado.");
+    } catch (err) { showToast(firebaseError(err)); }
+  });
   $("#team-settings-form").addEventListener("submit", async event => {
     event.preventDefault();
     const team = $("#team-name").value.trim();
     try {
       await updateDoc(doc(state.db, "users", state.user.uid), { team });
       state.profile = { ...state.profile, team };
+      state.publicProfilesCache = null;
       renderAuth();
+      if (state.currentView === "profile") await loadProfilePage();
       showToast(team ? "Equipe atualizada." : "Equipe removida da sua conta.");
       closeModal();
     } catch (err) { showToast(firebaseError(err)); }
@@ -253,7 +281,7 @@ function makePost(post) {
   const header = document.createElement("div"); header.className = "post-header";
   const avatar = document.createElement("div"); avatar.className = "avatar"; avatar.textContent = String(post.username || "?").slice(0, 1).toUpperCase();
   const meta = document.createElement("div"); meta.className = "post-meta";
-  const author = document.createElement("div"); author.className = "post-author"; author.textContent = `@${post.username}`;
+  const author = document.createElement("div"); author.className = "post-author"; author.textContent = post.displayName || `@${post.username}`;
   const detail = document.createElement("div"); detail.className = "post-detail";
   detail.textContent = `${post.team || "Competidor(a)"} · ${new Date(post.createdAt).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" })}`;
   meta.append(author, detail); header.append(avatar, meta);
@@ -276,20 +304,59 @@ function makePost(post) {
   article.append(header);
   const categories = { projeto: "PROJETO", competicao: "COMPETIÇÃO", duvida: "DÚVIDA", equipe: "EQUIPE" };
   const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = categories[post.category] || "ROBÓTICA";
-  const content = document.createElement("p"); content.className = "post-content"; content.textContent = post.content;
+  const content = document.createElement("p"); content.className = "post-content";
+  content.textContent = post.content || "Esta publicação não tem texto.";
   const footer = document.createElement("div"); footer.className = "post-footer";
-  const visibility = document.createElement("span"); visibility.textContent = "◉ Público · qualquer pessoa pode ver";
-  footer.append(visibility);
+  const actions = document.createElement("div"); actions.className = "post-actions";
+  const like = document.createElement("button");
+  like.type = "button";
+  like.className = `post-action${post.liked ? " liked" : ""}`;
+  like.textContent = `${post.liked ? "♥" : "♡"} ${post.likeCount || 0}`;
+  like.addEventListener("click", async () => {
+    if (!state.user) { showAuth("register"); return; }
+    try {
+      const likeRef = doc(state.db, "posts", post.id, "likes", state.user.uid);
+      if (post.liked) await deleteDoc(likeRef);
+      else await setDoc(likeRef, { uid: state.user.uid, createdAt: serverTimestamp() });
+      await loadFeed();
+    } catch (err) { showToast(firebaseError(err)); }
+  });
+  const comment = document.createElement("button");
+  comment.type = "button";
+  comment.className = "post-action";
+  comment.textContent = `◯ ${post.commentCount || 0}`;
+  comment.addEventListener("click", () => showPostComments(post));
+  const share = document.createElement("button");
+  share.type = "button";
+  share.className = "post-action";
+  share.textContent = "↗";
+  share.setAttribute("aria-label", "Compartilhar publicação");
+  share.addEventListener("click", async () => {
+    const url = `${window.location.href.split("#")[0]}#post=${post.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "RoboClub", text: post.content, url });
+      else { await navigator.clipboard.writeText(url); showToast("Link da publicação copiado."); }
+    } catch (err) {
+      if (err?.name !== "AbortError") showToast("Não foi possível compartilhar.");
+    }
+  });
+  actions.append(like, comment, share);
+  footer.append(actions);
   if (state.user && state.profile?.usernameLower === post.ownerUsername) {
     const remove = document.createElement("button"); remove.className = "button-link"; remove.textContent = "Excluir";
     remove.addEventListener("click", async () => {
       if (!window.confirm("Excluir esta publicação permanentemente?")) return;
-      try { await deleteDoc(doc(state.db, "posts", post.id)); await loadFeed(); showToast("Publicação excluída."); }
+      try {
+        await deleteDoc(doc(state.db, "posts", post.id));
+        await loadFeed();
+        showToast("Publicação excluída.");
+      }
       catch (err) { showToast(firebaseError(err)); }
     });
     footer.append(remove);
   }
-  article.append(tag, content, footer);
+  article.append(tag, content);
+  article.append(footer);
   return article;
 }
 
@@ -302,13 +369,19 @@ async function loadFeed() {
       followed.docs.forEach(item => followedIds.add(item.data().followedUsername));
     }
     const snapshots = await getDocs(query(collection(state.db, "posts"), orderBy("createdAt", "desc"), limit(100)));
-    const posts = snapshots.docs.map(snapshot => {
+    const posts = await Promise.all(snapshots.docs.map(async snapshot => {
       const data = snapshot.data();
+      const [likesSnapshot, commentsSnapshot] = await Promise.all([
+        getDocs(collection(state.db, "posts", snapshot.id, "likes")),
+        getDocs(collection(state.db, "posts", snapshot.id, "comments"))
+      ]);
       return {
         id: snapshot.id, ...data, following: followedIds.has(data.ownerUsername),
+        liked: likesSnapshot.docs.some(item => item.id === state.user?.uid),
+        likeCount: likesSnapshot.size, commentCount: commentsSnapshot.size,
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString()
       };
-    });
+    }));
     feed.replaceChildren();
     if (!posts.length) {
       const empty = document.createElement("div"); empty.className = "panel empty";
@@ -320,18 +393,133 @@ async function loadFeed() {
   }
 }
 
+async function showPostComments(post) {
+  openModal(`<div class="modal-head"><div><h2>Comentários</h2><p class="modal-intro">Conversa pública sobre esta publicação.</p></div><button class="close" type="button" aria-label="Fechar">×</button></div><div id="comments-list" class="search-results"><div class="empty">Carregando comentários…</div></div>${state.user ? `<form id="comment-form" class="chat-compose" style="padding:13px 0 0"><input id="comment-input" maxlength="500" placeholder="Escreva um comentário…" required><button class="button button-primary" type="submit">Enviar</button></form>` : `<p class="muted">Entre na conta para comentar.</p>`}`);
+  const list = $("#comments-list");
+  try {
+    const snapshot = await getDocs(query(collection(state.db, "posts", post.id, "comments"), orderBy("createdAt", "desc"), limit(100)));
+    if (!snapshot.size) list.innerHTML = `<div class="empty">Ainda não há comentários.</div>`;
+    else {
+      const fragment = document.createDocumentFragment();
+      snapshot.forEach(item => {
+        const comment = item.data();
+        const row = document.createElement("article");
+        row.className = "search-person";
+        row.innerHTML = `<div class="avatar">${escapeHtml(String(comment.username || "?").slice(0, 1).toUpperCase())}</div><div class="search-person-info"><strong>@${escapeHtml(comment.username)}</strong><span>${escapeHtml(comment.content)}</span></div>`;
+        fragment.append(row);
+      });
+      list.replaceChildren(fragment);
+    }
+  } catch (err) {
+    list.innerHTML = `<div class="empty">${escapeHtml(firebaseError(err))}</div>`;
+  }
+  $("#comment-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const input = $("#comment-input");
+    const content = input.value.trim();
+    if (!content) return;
+    try {
+      await addDoc(collection(state.db, "posts", post.id, "comments"), {
+        uid: state.user.uid,
+        username: state.profile.username,
+        content,
+        createdAt: serverTimestamp()
+      });
+      closeModal();
+      await loadFeed();
+      showToast("Comentário publicado.");
+    } catch (err) { showToast(firebaseError(err)); }
+  });
+}
+
+function renderProfileGallery() {
+  const gallery = $("#profile-posts");
+  if (!gallery) return;
+  const posts = state.profileTab === "projects"
+    ? state.profilePosts.filter(post => post.category === "projeto")
+    : state.profilePosts;
+  gallery.replaceChildren();
+  if (!posts.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = state.profileTab === "projects"
+      ? "Ainda não há projetos publicados."
+      : "Seu perfil está pronto. Faça sua primeira publicação para aparecer aqui.";
+    gallery.append(empty);
+    return;
+  }
+  posts.forEach(post => gallery.append(makePost(post)));
+}
+
+function renderProfilePage() {
+  const container = $("#profile-page");
+  if (!state.user || !state.profile) {
+    container.innerHTML = `<div class="profile-page-cover"><span>🎄</span></div><div class="empty"><h2>Seu perfil RoboClub</h2><p>Entre para ver suas publicações e personalizar sua apresentação.</p><button class="button button-primary" id="profile-login">Entrar ou criar conta</button></div>`;
+    $("#profile-login").addEventListener("click", () => showAuth("register"));
+    return;
+  }
+  const profile = state.profile;
+  const letter = String(profile.displayName || profile.username).slice(0, 1).toUpperCase();
+  container.innerHTML = `<div class="profile-page-cover"><span>🎄</span><span>Perfil da equipe</span></div>
+    <div class="profile-page-info"><div class="profile-page-top"><div class="profile-avatar-large">${escapeHtml(letter)}</div><button class="button button-quiet" id="edit-profile-button">Editar perfil</button></div>
+    <h1>${escapeHtml(profile.displayName || `@${profile.username}`)}</h1>
+    <div class="muted">@${escapeHtml(profile.username)}${profile.team ? ` · ${escapeHtml(profile.team)}` : ""}</div>
+    <p class="profile-page-bio">${escapeHtml(profile.bio || "Adicione uma biografia para apresentar seus projetos.")}</p>
+    <div class="muted">${state.profilePosts.length} publicações</div></div>
+    <div class="profile-tabs" role="tablist" aria-label="Seções do portfólio">
+      <button type="button" class="${state.profileTab === "all" ? "active" : ""}" data-profile-tab="all">Tudo</button>
+      <button type="button" class="${state.profileTab === "projects" ? "active" : ""}" data-profile-tab="projects">Projetos</button>
+    </div><div class="profile-posts" id="profile-posts"></div>`;
+  $("#edit-profile-button").addEventListener("click", showSettings);
+  container.querySelectorAll("[data-profile-tab]").forEach(button => {
+    button.addEventListener("click", () => {
+      state.profileTab = button.dataset.profileTab;
+      container.querySelectorAll("[data-profile-tab]").forEach(tab =>
+        tab.classList.toggle("active", tab === button));
+      renderProfileGallery();
+    });
+  });
+  renderProfileGallery();
+}
+
+async function loadProfilePage() {
+  const container = $("#profile-page");
+  if (!state.user || !state.profile) {
+    renderProfilePage();
+    return;
+  }
+  container.innerHTML = `<div class="empty">Carregando seu portfólio…</div>`;
+  try {
+    const snapshot = await getDocs(query(collection(state.db, "posts"),
+      where("ownerUsername", "==", state.profile.usernameLower), limit(100)));
+    state.profilePosts = snapshot.docs.map(item => {
+      const post = item.data();
+      return {
+        id: item.id, ...post,
+        createdAt: post.createdAt?.toDate ? post.createdAt.toDate().toISOString() : new Date().toISOString()
+      };
+    }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    renderProfilePage();
+  } catch (error) {
+    container.innerHTML = `<div class="profile-page-cover"><span>🎄</span><span>Meu perfil</span></div><div class="empty"><h2>Não foi possível carregar seu perfil</h2><p>${escapeHtml(firebaseError(error))}</p><button class="button button-quiet" id="retry-profile">Tentar novamente</button></div>`;
+    $("#retry-profile").addEventListener("click", loadProfilePage);
+  }
+}
+
 function setView(view) {
   state.currentView = view;
   $("#feed-welcome").hidden = view !== "feed";
   $("#compose-card").hidden = view !== "feed" || !state.user;
   $("#feed-heading").hidden = view !== "feed";
   $("#feed").hidden = view !== "feed";
+  $("#profile-view").hidden = view !== "profile";
   $("#search-view").hidden = view !== "search";
   $("#chat-view").hidden = view !== "chat";
   document.querySelectorAll("[data-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.view === view);
   });
   if (view === "chat") loadTeamChat();
+  else if (view === "profile") loadProfilePage();
   else if (state.chatUnsubscribe) {
     state.chatUnsubscribe();
     state.chatUnsubscribe = null;
@@ -366,10 +554,10 @@ function appendSearchPerson(profile, followedNames, container, isTeam = false) {
   const details = document.createElement("div");
   details.className = "search-person-info";
   const name = document.createElement("strong");
-  name.textContent = isTeam ? profile.team : `@${profile.username}`;
+  name.textContent = isTeam ? profile.team : (profile.displayName || `@${profile.username}`);
   const description = document.createElement("span");
   description.textContent = isTeam ? `${profile.members} ${profile.members === 1 ? "competidor(a)" : "competidores"}` :
-    (profile.team || "Competidor(a) de robótica");
+    (profile.bio || profile.team || "Competidor(a) de robótica");
   details.append(name, description);
   row.append(avatar, details);
   if (!isTeam && state.user && profile.usernameLower !== state.profile?.usernameLower) {
@@ -558,6 +746,12 @@ $("#chat-form").addEventListener("submit", async event => {
 document.querySelectorAll("[data-view]").forEach(button => {
   button.addEventListener("click", () => setView(button.dataset.view));
 });
+$("#global-search").addEventListener("input", event => {
+  setView("search");
+  $("#search-input").value = event.target.value;
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(searchCommunity, 350);
+});
 $("#search-form").addEventListener("submit", event => {
   event.preventDefault();
   clearTimeout(state.searchTimer);
@@ -579,14 +773,23 @@ document.querySelectorAll("[data-search-type]").forEach(button => {
 $("#publish-button").addEventListener("click", async () => {
   const input = $("#post-input"); const content = input.value.trim();
   if (!content) { showToast("Escreva algo antes de publicar."); return; }
+  const button = $("#publish-button");
+  button.disabled = true;
   try {
-    await addDoc(collection(state.db, "posts"), {
-      ownerUsername: state.profile.usernameLower, username: state.profile.username, team: state.profile.team || "",
-      content, category: $("#post-category").value, createdAt: serverTimestamp()
-    });
+    const post = {
+      ownerUsername: state.profile.usernameLower,
+      username: state.profile.username,
+      displayName: state.profile.displayName || state.profile.username,
+      team: state.profile.team || "",
+      content,
+      category: $("#post-category").value,
+      createdAt: serverTimestamp()
+    };
+    await addDoc(collection(state.db, "posts"), post);
     input.value = ""; $("#char-count").textContent = "0";
     await loadFeed(); showToast("Publicação visível para toda a comunidade.");
   } catch (err) { showToast(firebaseError(err)); }
+  finally { button.disabled = false; }
 });
 $("#post-input").addEventListener("input", event => { $("#char-count").textContent = String(event.target.value.length); });
 $("#write-button").addEventListener("click", () => {
@@ -625,6 +828,7 @@ if (!configured) {
       renderAuth();
       await loadFeed();
       if (state.currentView === "chat") loadTeamChat();
+      if (state.currentView === "profile") await loadProfilePage();
     });
   } catch (error) {
     renderAuth();

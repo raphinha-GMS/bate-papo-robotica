@@ -4,22 +4,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f6f2">
+    <meta name="theme-color" content="#155b3b">
     <meta name="description" content="Uma comunidade para quem compete, constrói e vive robótica.">
     <title>RoboClub — a comunidade da robótica</title>
     <style>
         :root {
             color-scheme: light;
-            --ink: #17231e;
-            --muted: #758079;
-            --line: #e6e9e3;
+            --ink: #18352b;
+            --muted: #6a7c71;
+            --line: #e4ebe4;
             --paper: #fff;
-            --bg: #f5f6f2;
-            --green: #146b50;
-            --green-dark: #0c503b;
-            --lime: #d8f36a;
-            --orange: #f28b62;
-            --shadow: 0 12px 35px #23352a0b
+            --bg: #fbf8f1;
+            --green: #b52b38;
+            --green-dark: #8d1d2b;
+            --forest: #155b3b;
+            --lime: #e9c875;
+            --orange: #b52b38;
+            --shadow: 0 10px 28px #173a2910
         }
 
         * {
@@ -30,7 +31,9 @@
             margin: 0;
             background: var(--bg);
             color: var(--ink);
-            font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
+            font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            background-image: radial-gradient(#dce9dd 1px, transparent 1px);
+            background-size: 30px 30px
         }
 
         button,
@@ -48,8 +51,8 @@
         }
 
         .topbar {
-            height: 72px;
-            background: #ffffffed;
+            height: 64px;
+            background: #fffdf9ed;
             border-bottom: 1px solid var(--line);
             display: flex;
             align-items: center;
@@ -60,7 +63,7 @@
         }
 
         .topbar-inner {
-            width: min(1200px, calc(100% - 40px));
+            width: min(1180px, calc(100% - 40px));
             margin: auto;
             display: flex;
             align-items: center;
@@ -81,7 +84,7 @@
             width: 34px;
             height: 34px;
             border-radius: 11px;
-            background: var(--green);
+            background: var(--forest);
             display: grid;
             place-items: center;
             color: var(--lime);
@@ -100,19 +103,34 @@
             gap: 10px
         }
 
+        .global-search {
+            width: min(320px, 30vw);
+            border: 1px solid transparent;
+            border-radius: 999px;
+            background: #eff3f4;
+            padding: 9px 14px;
+            outline: none;
+            color: var(--ink)
+        }
+
+        .global-search:focus {
+            background: white;
+            border-color: var(--green)
+        }
+
         .layout {
-            width: min(1200px, calc(100% - 40px));
-            margin: 28px auto 70px;
+            width: min(1180px, calc(100% - 40px));
+            margin: 0 auto 70px;
             display: grid;
-            grid-template-columns: 235px minmax(0, 1fr) 260px;
-            gap: 23px;
+            grid-template-columns: 220px minmax(480px, 600px) 320px;
+            gap: 24px;
             align-items: start
         }
 
         .left-column,
         .right-column {
             position: sticky;
-            top: 96px
+            top: 64px
         }
 
         .panel,
@@ -135,7 +153,9 @@
 
         .profile-banner {
             height: 72px;
-            background: linear-gradient(115deg, #145b46, #62a17a);
+            background: linear-gradient(115deg, #155b3b, #3f8b5a);
+            background-position: center;
+            background-size: cover;
             position: relative
         }
 
@@ -166,7 +186,16 @@
         .profile .avatar {
             margin-top: -22px;
             border: 3px solid white;
-            position: relative
+            position: relative;
+            overflow: hidden
+        }
+
+        .avatar img,
+        .profile-avatar-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: inherit
         }
 
         .profile-name {
@@ -201,7 +230,10 @@
 
         .nav-card {
             padding: 8px;
-            margin-top: 12px
+            margin-top: 12px;
+            border: 0;
+            background: transparent;
+            box-shadow: none
         }
 
         .nav-item {
@@ -209,8 +241,8 @@
             background: transparent;
             width: 100%;
             text-align: left;
-            padding: 10px;
-            border-radius: 10px;
+            padding: 12px;
+            border-radius: 999px;
             color: #4c5951;
             display: flex;
             align-items: center;
@@ -220,8 +252,8 @@
 
         .nav-item:hover,
         .nav-item.active {
-            background: #eff5e8;
-            color: var(--green)
+            background: #f8ece8;
+            color: var(--green-dark)
         }
 
         .nav-icon {
@@ -241,8 +273,8 @@
         }
 
         .welcome {
-            padding: 25px 26px;
-            background: var(--green);
+            padding: 22px;
+            background: linear-gradient(125deg, #155b3b, #1d704b);
             color: white;
             position: relative;
             overflow: hidden;
@@ -262,12 +294,23 @@
             box-shadow: 0 0 0 22px #ffffff0a, 0 0 0 46px #ffffff08
         }
 
+        .welcome:before {
+            content: "❄  ✦  ❄";
+            position: absolute;
+            right: 24px;
+            bottom: 18px;
+            color: #f4dfaa;
+            font-size: 22px;
+            letter-spacing: 12px;
+            opacity: .8
+        }
+
         .eyebrow {
             text-transform: uppercase;
             letter-spacing: 1.6px;
             font-size: 10px;
             font-weight: 800;
-            color: #d4efad
+            color: #f4dfaa
         }
 
         .welcome h1 {
@@ -287,7 +330,8 @@
 
         .compose {
             padding: 17px;
-            margin-bottom: 14px
+            margin-bottom: 0;
+            border-top: 0
         }
 
         .compose-top {
@@ -393,7 +437,9 @@
 
         .feed {
             display: grid;
-            gap: 12px
+            gap: 0;
+            border-left: 1px solid var(--line);
+            border-right: 1px solid var(--line)
         }
 
         .view-panel {
@@ -442,6 +488,109 @@
         .search-results {
             display: grid;
             gap: 10px
+        }
+
+        .profile-page {
+            background: white;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow)
+        }
+
+        .profile-page-cover {
+            height: 210px;
+            padding: 24px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            color: #f5e3b2;
+            font-size: 15px;
+            font-weight: 750;
+            background: linear-gradient(120deg, #155b3b, #24774c 60%, #8d1d2b);
+            background-position: center;
+            background-size: cover;
+            position: relative;
+            overflow: hidden
+        }
+
+        .profile-page-cover span:first-child {
+            font-size: 34px
+        }
+
+        .profile-page-cover:after {
+            content: "✦  ❄  ✦  ❄  ✦";
+            position: absolute;
+            right: 24px;
+            bottom: 20px;
+            color: #f5e3b2;
+            letter-spacing: 12px;
+            opacity: .7
+        }
+
+        .profile-page-info {
+            padding: 0 22px 18px
+        }
+
+        .profile-page-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start
+        }
+
+        .profile-avatar-large {
+            width: 92px;
+            height: 92px;
+            margin-top: -46px;
+            border: 4px solid white;
+            border-radius: 50%;
+            background: #e9f2d6;
+            color: var(--green);
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            font-size: 36px;
+            font-weight: 750
+        }
+
+        .profile-page-info h1 {
+            margin: 8px 0 0;
+            font-size: 22px
+        }
+
+        .profile-page-bio {
+            margin: 10px 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        .profile-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .profile-tabs button {
+            flex: 1;
+            border: 0;
+            background: white;
+            padding: 14px;
+            color: var(--muted);
+            font-weight: 700
+        }
+
+        .profile-tabs button.active {
+            color: var(--ink);
+            box-shadow: inset 0 -3px var(--green)
+        }
+
+        .profile-posts {
+            display: grid;
+            gap: 0;
+            border-top: 1px solid var(--line)
+        }
+
+        .profile-posts .empty {
+            padding: 40px 18px
         }
 
         .search-person {
@@ -547,7 +696,9 @@
         }
 
         .post-card {
-            padding: 17px
+            padding: 17px;
+            border-left: 0;
+            border-right: 0
         }
 
         .post-header {
@@ -588,6 +739,30 @@
             align-items: center;
             color: var(--muted);
             font-size: 12px
+        }
+
+        .post-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px
+        }
+
+        .post-action {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            border-radius: 999px;
+            padding: 8px 10px;
+            font-size: 12px
+        }
+
+        .post-action:hover {
+            background: #eff3f4;
+            color: var(--green)
+        }
+
+        .post-action.liked {
+            color: var(--orange)
         }
 
         .tag {
@@ -651,9 +826,9 @@
         }
 
         .privacy-panel {
-            background: #f0f5e8;
-            border: 1px solid #e1ebd6;
-            border-radius: 14px;
+            background: #fffaf0;
+            border: 1px solid #eee2c3;
+            border-radius: 16px;
             padding: 16px
         }
 
@@ -948,6 +1123,25 @@
                 padding: 21px
             }
 
+            .profile-page-cover {
+                height: 150px
+            }
+
+            .profile-page-info {
+                padding: 0 14px 14px
+            }
+
+            .profile-avatar-large {
+                width: 76px;
+                height: 76px;
+                margin-top: -38px
+            }
+
+            .profile-tabs button {
+                padding: 12px 5px;
+                font-size: 12px
+            }
+
             .welcome h1 {
                 font-size: 22px
             }
@@ -988,6 +1182,10 @@
                 gap: 5px
             }
 
+            .global-search {
+                width: 150px
+            }
+
             .brand {
                 font-size: 18px
             }
@@ -1004,7 +1202,8 @@
     <header class="topbar">
         <div class="topbar-inner">
             <a class="brand" href="#" aria-label="RoboClub, início"><span class="brand-mark">⌘</span>roboclub</a>
-            <span class="top-note">Gente que constrói o futuro, junta.</span>
+            <input class="global-search" id="global-search" type="search" placeholder="Buscar no RoboClub"
+                aria-label="Buscar no RoboClub">
             <div class="top-actions" id="auth-actions"></div>
         </div>
     </header>
@@ -1013,6 +1212,7 @@
             <section class="panel profile" id="profile-card"></section>
             <nav class="panel nav-card" aria-label="Navegação">
                 <button class="nav-item active" type="button" data-view="feed"><span class="nav-icon">⌂</span>Feed</button>
+                <button class="nav-item" type="button" data-view="profile"><span class="nav-icon">◉</span>Meu perfil</button>
                 <button class="nav-item" type="button" data-view="search"><span class="nav-icon">⌕</span>Explorar</button>
                 <button class="nav-item" type="button" data-view="chat"><span class="nav-icon">▤</span>Chat da equipe</button>
                 <button class="nav-item" type="button" id="write-button"><span class="nav-icon">✎</span>Publicar</button>
@@ -1021,9 +1221,9 @@
         </aside>
         <main class="main-column">
             <section class="panel welcome" id="feed-welcome">
-                <div class="eyebrow">A comunidade de robótica</div>
-                <h1>Ideias que saem do papel e entram na arena.</h1>
-                <p>Compartilhe projetos, encontre equipes e aprenda com quem também compete.</p>
+                <div class="eyebrow">Edição especial de Natal · RoboClub</div>
+                <h1>Ideias que brilham dentro e fora da arena.</h1>
+                <p>Boas festas! Compartilhe seus projetos, celebre as conquistas da equipe e inspire a comunidade.</p>
             </section>
             <section class="compose" id="compose-card" hidden>
                 <div class="compose-top">
@@ -1042,6 +1242,9 @@
                 <h2>O que está rolando</h2><span>◉ Feed público · mais recentes</span>
             </div>
             <section class="feed" id="feed" aria-live="polite"></section>
+            <section id="profile-view" hidden>
+                <div class="profile-page" id="profile-page"></div>
+            </section>
             <section class="panel view-panel" id="search-view" hidden>
                 <div class="feed-heading"><h2>Explore a comunidade</h2><span>Publicações, pessoas e equipes</span></div>
                 <form class="search-bar" id="search-form" role="search">
@@ -1071,15 +1274,15 @@
         </main>
         <aside class="right-column">
             <section class="panel">
-                <h2 class="side-title">Uma comunidade, muitas arenas</h2>
+                <h2 class="side-title">Especial de Natal 🎄</h2>
                 <div class="trend">
-                    <div><strong>Robótica de competição</strong><span>Compartilhe sua jornada</span></div><b>↗</b>
+                    <div><strong>#DesafioNatalino</strong><span>Um robô para as festas</span></div><b>✦</b>
                 </div>
                 <div class="trend">
-                    <div><strong>Projetos e protótipos</strong><span>Do primeiro esboço ao pódio</span></div><b>⚙</b>
+                    <div><strong>#ConquistasDoAno</strong><span>O que sua equipe construiu?</span></div><b>⚙</b>
                 </div>
                 <div class="trend">
-                    <div><strong>Troca de conhecimento</strong><span>Aprender também é competir</span></div><b>✳</b>
+                    <div><strong>#RobosSolidarios</strong><span>Tecnologia que faz o bem</span></div><b>❄</b>
                 </div>
             </section>
             <section class="privacy-panel">

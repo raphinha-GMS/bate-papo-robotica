@@ -14,7 +14,7 @@ service cloud.firestore {
       allow list: if true;
       allow create: if ownProfile(uid)
         && request.resource.data.keys().hasOnly([
-          'username', 'usernameLower', 'team', 'privacyNoticeVersion',
+          'username', 'usernameLower', 'team', 'displayName', 'bio', 'privacyNoticeVersion',
           'privacyNoticeAcceptedAt', 'eligibilityStatementAcceptedAt', 'createdAt'
         ])
         && request.resource.data.username is string
@@ -22,15 +22,29 @@ service cloud.firestore {
         && request.resource.data.usernameLower == request.resource.data.username
         && request.resource.data.team is string
         && request.resource.data.team.size() <= 60
-        && request.resource.data.privacyNoticeVersion == '2026-12-08-v2'
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 180
+        && request.resource.data.privacyNoticeVersion == '2026-12-08-v3'
         && request.resource.data.privacyNoticeAcceptedAt == request.time
         && request.resource.data.eligibilityStatementAcceptedAt == request.time
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == request.auth.uid;
       allow update: if ownProfile(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'team', 'displayName', 'bio'
+        ])
         && request.resource.data.team is string
-        && request.resource.data.team.size() <= 60;
+        && request.resource.data.team.size() <= 60
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['displayName'])
+          || (request.resource.data.displayName is string
+            && request.resource.data.displayName.size() >= 1
+            && request.resource.data.displayName.size() <= 40))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bio'])
+          || (request.resource.data.bio is string
+            && request.resource.data.bio.size() <= 180));
       allow delete: if ownProfile(uid)
         && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.usernameLower));
 
@@ -71,7 +85,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
-          'ownerUsername', 'username', 'team', 'content', 'category', 'createdAt'
+          'ownerUsername', 'username', 'displayName', 'team', 'content', 'category', 'createdAt'
         ])
         && request.resource.data.ownerUsername == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower
         && request.resource.data.username is string
@@ -79,6 +93,10 @@ service cloud.firestore {
         && request.resource.data.content is string
         && request.resource.data.content.size() >= 1
         && request.resource.data.content.size() <= 1000
+        && (!request.resource.data.keys().hasAny(['displayName'])
+          || (request.resource.data.displayName is string
+            && request.resource.data.displayName.size() >= 1
+            && request.resource.data.displayName.size() <= 40))
         && request.resource.data.category.matches('^(projeto|competicao|duvida|equipe)$')
         && request.resource.data.createdAt == request.time
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -87,6 +105,32 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameLower == resource.data.ownerUsername;
+
+      match /likes/{uid} {
+        allow read: if true;
+        allow create: if signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'username', 'content', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.username == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+          && request.resource.data.content is string
+          && request.resource.data.content.size() >= 1
+          && request.resource.data.content.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn()
+          && resource.data.uid == request.auth.uid;
+      }
     }
 
     match /teamMessages/{messageId} {

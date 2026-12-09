@@ -1,6 +1,6 @@
 # RoboClub
 
-Rede social para competidores de robótica, construída com Firebase Authentication, Cloud Firestore e Firebase Hosting. O feed e as publicações são públicos: qualquer pessoa pode ler, mesmo sem conta ou sem seguir o autor.
+Rede social para competidores de robótica, construída com Firebase Authentication, Cloud Firestore e Firebase Hosting. O feed e os perfis são públicos: qualquer pessoa pode ler, mesmo sem conta ou sem seguir o autor.
 
 ## Configuração do Firebase
 
@@ -27,7 +27,8 @@ O arquivo `firebase-config.js` contém configuração pública do cliente Fireba
 ## Recursos e dados
 
 - Cadastro e login com Firebase Authentication (e-mail e senha).
-- Feed social público com publicações por tema (projeto, competição, dúvida e equipe), perfis, busca e relações de seguir.
+- Feed social público com publicações por tema (projeto, competição, dúvida e equipe), perfil personalizável (nome de exibição e biografia), busca e relações de seguir.
+- Perfil com lista das publicações do usuário e filtro de projetos.
 - Busca por conteúdo das 100 publicações mais recentes e por nomes de usuário/equipes cadastrados.
 - Chat ao vivo no Firestore para contas que informaram o mesmo nome de equipe. A associação não é verificada: outra pessoa pode informar o mesmo nome.
 - Nome de usuário e equipe podem ser pesquisados e são públicos; o chat só pode ser lido por contas autenticadas cujo perfil tenha exatamente o mesmo nome de equipe.
@@ -37,7 +38,8 @@ O arquivo `firebase-config.js` contém configuração pública do cliente Fireba
 - Exportação e exclusão também incluem as mensagens de equipe enviadas pela própria conta.
 - Regras negam alterações de publicações por terceiros e acesso às relações de seguir de outras contas; mensagens do chat são limitadas ao nome de equipe no perfil.
 
-O e-mail e a senha são gerenciados pelo Firebase Authentication; não são copiados para documentos públicos do Firestore. Nome de usuário, equipe e conteúdo publicado são públicos.
+O e-mail e a senha são gerenciados pelo Firebase Authentication; não são copiados para documentos públicos do Firestore. Nome de usuário, nome de exibição, biografia, equipe e conteúdo publicado são públicos.
+O app não armazena imagens ou vídeos de usuários nesta versão.
 Os dados da conta são mantidos enquanto ela estiver ativa. A exclusão remove os dados do banco ativo; não há limpeza automática de contas inativas nem backups programados. Registros operacionais do Google/Firebase podem seguir os prazos do provedor.
 
 ## LGPD e operação
