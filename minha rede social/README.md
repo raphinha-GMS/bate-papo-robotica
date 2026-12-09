@@ -22,6 +22,12 @@ firebase deploy --project papo-de-robotica --only firestore:rules,hosting
 
 Para desenvolvimento local, defina `useFirebaseEmulators` como `true` em `firebase-config.js` e execute `firebase emulators:start --only hosting,auth,firestore`. O app usa o Firebase hospedado quando esse valor está `false`.
 
+### Atualizar o site e preparar o APK
+
+Depois de alterar os arquivos do site, execute `npm run release:patch` para incrementar a versão, copiar os arquivos atuais (incluindo o chat) para `www`, sincronizar o projeto Android quando ele estiver presente e publicar o site. Use `npm run release:minor` ou `npm run release:major` para incrementos maiores. Abra o projeto Android no Android Studio e gere um novo APK para distribuir a atualização.
+
+O site verifica novas versões ao abrir e oferece recarga imediata. O APK também avisa quando há uma versão web mais nova e pode abrir o site atualizado; mudanças no APK ainda exigem gerar e instalar um APK novo. A sincronização usa `npm run sync:android` sem publicar o site.
+
 O arquivo `firebase-config.js` contém configuração pública do cliente Firebase, não uma senha. A segurança dos dados depende das regras em `firestore.rules`, que devem ser publicadas e testadas antes de abrir o app. Nunca adicione credenciais de Admin SDK ou service account ao frontend.
 
 ## Recursos e dados

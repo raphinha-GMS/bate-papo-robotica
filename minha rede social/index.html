@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#155b3b">
     <meta name="description" content="Uma comunidade para quem compete, constrói e vive robótica.">
+    <meta name="app-version" content="1.0.1">
     <title>RoboClub — a comunidade da robótica</title>
     <style>
         :root {
@@ -1054,6 +1055,50 @@
             box-shadow: var(--shadow)
         }
 
+        .update-notice {
+            position: fixed;
+            top: 76px;
+            right: 16px;
+            z-index: 21;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: min(560px, calc(100% - 32px));
+            padding: 14px 16px;
+            border: 1px solid #e9c875;
+            border-radius: 14px;
+            background: #155b3b;
+            color: white;
+            box-shadow: 0 12px 32px #102d2180
+        }
+
+        .update-copy {
+            min-width: 0;
+            flex: 1
+        }
+
+        .update-copy strong {
+            display: block;
+            color: #f5e3b2
+        }
+
+        .update-copy p {
+            margin: 3px 0 0;
+            font-size: 13px
+        }
+
+        .update-actions {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 7px
+        }
+
+        .update-dismiss {
+            border: 1px solid #ffffff55;
+            background: transparent;
+            color: white
+        }
+
         [hidden] {
             display: none !important
         }
@@ -1069,6 +1114,24 @@
         }
 
         @media(max-width:650px) {
+            .update-notice {
+                top: 68px;
+                right: 10px;
+                width: calc(100% - 20px);
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+                padding: 13px
+            }
+
+            .update-actions {
+                width: 100%
+            }
+
+            .update-actions .button {
+                flex: 1
+            }
+
             .topbar {
                 height: 62px
             }
@@ -1571,6 +1634,16 @@
     <footer class="footer"><span>© RoboClub · feito para a comunidade de robótica</span><button class="button-link"
             type="button" data-open-policy>Privacidade e LGPD</button></footer>
     <div id="modal-root"></div>
+    <aside class="update-notice" id="update-notice" role="status" aria-live="polite" hidden>
+        <div class="update-copy">
+            <strong>Atualização disponível</strong>
+            <p id="update-message"></p>
+        </div>
+        <div class="update-actions">
+            <button class="button button-primary button-small" type="button" id="update-action">Atualizar agora</button>
+            <button class="button button-small update-dismiss" type="button" id="update-dismiss">Depois</button>
+        </div>
+    </aside>
     <div class="toast" id="toast" role="status" hidden></div>
     <script type="module" src="./app.js"></script>
 </body>

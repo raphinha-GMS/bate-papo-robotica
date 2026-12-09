@@ -19,10 +19,61 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character =>
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 })[character]);
 let toastTimer;
+const UPDATE_MANIFEST_URL = "https://papo-de-robotica.web.app/version.json";
+const UPDATE_SITE_URL = "https://papo-de-robotica.web.app/";
 
 function showToast(message) {
   const toast = $("#toast"); toast.textContent = message; toast.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+}
+
+function compareVersions(left, right) {
+  const leftParts = left.split(".").map(Number);
+  const rightParts = right.split(".").map(Number);
+  for (let index = 0; index < 3; index += 1) {
+    if (leftParts[index] !== rightParts[index]) return leftParts[index] - rightParts[index];
+  }
+  return 0;
+}
+
+function showUpdateNotice(version) {
+  const notice = $("#update-notice");
+  const action = $("#update-action");
+  const nativeApp = window.Capacitor?.isNativePlatform?.() === true;
+  $("#update-message").textContent = nativeApp
+    ? `A versão ${version} está disponível. Abra o site atualizado agora ou gere e instale um novo APK para atualizar o app.`
+    : `A versão ${version} está pronta. Atualize para carregar os arquivos mais recentes.`;
+  action.textContent = nativeApp ? "Abrir site atualizado" : "Atualizar agora";
+  action.addEventListener("click", () => {
+    if (nativeApp) {
+      window.location.assign(`${UPDATE_SITE_URL}?versao=${encodeURIComponent(version)}`);
+      return;
+    }
+    const freshUrl = new URL(window.location.href);
+    freshUrl.searchParams.set("versao", version);
+    window.location.replace(freshUrl.href);
+  }, { once: true });
+  $("#update-dismiss").addEventListener("click", () => { notice.hidden = true; }, { once: true });
+  notice.hidden = false;
+}
+
+async function checkForUpdates() {
+  try {
+    const currentVersion = document.querySelector('meta[name="app-version"]')?.content || "0.0.0";
+    if (!/^\d+\.\d+\.\d+$/.test(currentVersion)) {
+      throw new Error("A versão instalada do RoboClub está em formato inválido.");
+    }
+    const response = await fetch(`${UPDATE_MANIFEST_URL}?check=${Date.now()}`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`O servidor de versões respondeu HTTP ${response.status}.`);
+    const manifest = await response.json();
+    if (typeof manifest.version !== "string" || !/^\d+\.\d+\.\d+$/.test(manifest.version)) {
+      throw new Error("O arquivo de versão do RoboClub está inválido.");
+    }
+    if (compareVersions(manifest.version, currentVersion) > 0) showUpdateNotice(manifest.version);
+  } catch (error) {
+    console.warn("Não foi possível verificar atualizações do RoboClub.", error);
+    if (navigator.onLine) showToast("Não foi possível verificar atualizações agora.");
+  }
 }
 
 function firebaseError(error) {
@@ -798,6 +849,8 @@ $("#write-button").addEventListener("click", () => {
   $("#post-input").focus();
 });
 document.addEventListener("click", event => { if (event.target.closest("[data-open-policy]")) showPrivacy(); });
+
+void checkForUpdates();
 
 const configValues = Object.values(firebaseConfig || {});
 const configured = configValues.length > 0 && configValues.every(value =>

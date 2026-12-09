@@ -10,6 +10,10 @@
       "README.md",
       "server.py",
       "test_server.py",
+      "package.json",
+      "package-lock.json",
+      "capacitor.config.json",
+      "scripts/**",
       "android/**",
       "www/**",
       "**/.*",
@@ -22,10 +26,17 @@
           { "key": "X-Content-Type-Options", "value": "nosniff" },
           { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
           { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" },
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.gstatic.com 'unsafe-inline'; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com"
+            "value": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.gstatic.com 'unsafe-inline'; connect-src 'self' https://papo-de-robotica.web.app https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com"
           }
+        ]
+      },
+      {
+        "source": "version.json",
+        "headers": [
+          { "key": "Access-Control-Allow-Origin", "value": "*" }
         ]
       }
     ]

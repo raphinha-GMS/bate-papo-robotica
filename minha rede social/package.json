@@ -1,0 +1,26 @@
+{
+  "name": "minha-rede-social",
+  "version": "1.0.1",
+  "description": "Rede social para competidores de robótica, construída com Firebase Authentication, Cloud Firestore e Firebase Hosting. O feed e os perfis são públicos: qualquer pessoa pode ler, mesmo sem conta ou sem seguir o autor.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "sync:web": "node scripts/sync-web.js",
+    "sync:android": "npm run sync:web && cap sync android",
+    "deploy:web": "firebase deploy --project papo-de-robotica --only hosting",
+    "release:patch": "node scripts/release.js patch",
+    "release:minor": "node scripts/release.js minor",
+    "release:major": "node scripts/release.js major"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
