@@ -10,6 +10,8 @@
       "README.md",
       "server.py",
       "test_server.py",
+      "android/**",
+      "www/**",
       "**/.*",
       "**/node_modules/**"
     ],
